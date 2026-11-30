@@ -104,12 +104,6 @@
   #tidigare ul { margin-bottom: 0; }
   /* Past rows are muted; only applied to rows actually in the past list */
   #past-list li { opacity: 0.75; }
-  #tidigare summary .antal {
-    font-family: "Inter", system-ui, sans-serif;
-    font-weight: 400;
-    font-size: 0.9rem;
-    opacity: 0.6;
-  }
   .inga-kommande { opacity: 0.75; }
 </style>
 </head>
@@ -138,7 +132,7 @@
 <p class="inga-kommande" id="inga-kommande" hidden>No events scheduled right now — check back soon.</p>
 
 <details id="tidigare">
-<summary>Past events<span class="antal"></span></summary>
+<summary>Past events</summary>
 <ul id="past-list">
 <li data-end="2026-11-19T19:00:00+01:00"><time datetime="2026-11-19T17:30:00+01:00">Thursday, 19 November, 17:30–19:00</time> <a href="https://luma.com/h8cn5ag2">Details</a></li>
 </ul>
@@ -197,8 +191,6 @@
     past.forEach(function (e) { pastList.appendChild(e.li); });
 
     pastSection.hidden = past.length === 0;
-    var count = pastSection.querySelector(".antal");
-    if (count) count.textContent = past.length ? " (" + past.length + ")" : "";
     emptyNote.hidden = upcoming.length > 0;
   }
 
