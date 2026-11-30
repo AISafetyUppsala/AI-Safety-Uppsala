@@ -102,7 +102,15 @@
     transform: rotate(225deg);
   }
   #tidigare ul { margin-bottom: 0; }
-  #tidigare li { opacity: 0.75; }
+  /* Past rows are muted; only applied to rows actually in the past list */
+  #past-list li { opacity: 0.75; }
+  #tidigare summary .antal {
+    font-family: "Inter", system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 0.9rem;
+    opacity: 0.6;
+  }
+  .inga-kommande { opacity: 0.75; }
 </style>
 </head>
 <body>
@@ -124,19 +132,84 @@
 
 <section id="upplagg">
 <h2>Upcoming events</h2>
-<ul>
-<li>Thursday, 26 November, 17:30–19:00 <a href="https://luma.com/w5nk72e6">Apply</a></li>
+<ul id="upcoming-list">
+<li data-end="2026-11-26T19:00:00+01:00"><time datetime="2026-11-26T17:30:00+01:00">Thursday, 26 November, 17:30–19:00</time> <a href="https://luma.com/w5nk72e6">Apply</a></li>
 </ul>
+<p class="inga-kommande" id="inga-kommande" hidden>No events scheduled right now — check back soon.</p>
 
 <details id="tidigare">
-<summary>Past events</summary>
-<ul>
-<li>Thursday, 19 November, 17:30–19:00 <a href="https://luma.com/h8cn5ag2">Details</a></li>
+<summary>Past events<span class="antal"></span></summary>
+<ul id="past-list">
+<li data-end="2026-11-19T19:00:00+01:00"><time datetime="2026-11-19T17:30:00+01:00">Thursday, 19 November, 17:30–19:00</time> <a href="https://luma.com/h8cn5ag2">Details</a></li>
 </ul>
 </details>
 </section>
 
 </main>
+
+<script>
+// Split events into upcoming/past based on the current time, sort both
+// lists, and label each link for its state ("Apply" / "Details"). Events
+// live in the HTML (so they show without JS); this only moves and reorders
+// them, using <time datetime> as start and data-end as end.
+(function () {
+  var upcomingList = document.getElementById("upcoming-list");
+  var pastList = document.getElementById("past-list");
+  var pastSection = document.getElementById("tidigare");
+  var emptyNote = document.getElementById("inga-kommande");
+  if (!upcomingList || !pastList || !pastSection) return;
+
+  function startTime(li) {
+    var t = li.querySelector("time[datetime]");
+    return t ? Date.parse(t.getAttribute("datetime")) : NaN;
+  }
+
+  function endTime(li) {
+    var end = li.getAttribute("data-end");
+    return end ? Date.parse(end) : startTime(li);
+  }
+
+  function sortEvents() {
+    // Re-read from the DOM so this stays correct if it runs more than once.
+    var items = [].slice.call(upcomingList.children)
+      .concat([].slice.call(pastList.children));
+    var now = Date.now();
+    var upcoming = [];
+    var past = [];
+
+    items.forEach(function (li) {
+      var start = startTime(li);
+      if (isNaN(start)) return;
+      var end = endTime(li);
+      if (isNaN(end)) end = start;
+      var isPast = end <= now;
+      // The link label follows the state: sign-up while upcoming, plain
+      // details once the meeting is over (even if authored as "Apply").
+      var link = li.querySelector("a");
+      if (link) link.textContent = isPast ? "Details" : "Apply";
+      (isPast ? past : upcoming).push({ li: li, start: start });
+    });
+
+    upcoming.sort(function (a, b) { return a.start - b.start; });   // soonest first
+    past.sort(function (a, b) { return b.start - a.start; });       // most recent first
+
+    upcoming.forEach(function (e) { upcomingList.appendChild(e.li); });
+    past.forEach(function (e) { pastList.appendChild(e.li); });
+
+    pastSection.hidden = past.length === 0;
+    var count = pastSection.querySelector(".antal");
+    if (count) count.textContent = past.length ? " (" + past.length + ")" : "";
+    emptyNote.hidden = upcoming.length > 0;
+  }
+
+  sortEvents();
+
+  // An event may end while the page is open; re-check on return to the tab.
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) sortEvents();
+  });
+})();
+</script>
 
 </body>
 </html>
